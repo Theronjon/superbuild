@@ -210,8 +210,8 @@ class HorizonKVAgentUI:
             agent = LocalHuggingFaceAgent(
                 model_id,
                 local_files_only=not allow_download,
-                max_length=768,
-                max_new_tokens=32,
+                max_length=512,
+                max_new_tokens=16,
             )
             model_key = hashlib.sha256(model_id.encode("utf-8")).hexdigest()[:20]
             database = _index_directory(model_key)
@@ -325,7 +325,7 @@ class HorizonKVAgentUI:
                     0 if result.trace is None else result.trace.planner_calls,
                 )
             text = self.agent.generate_answer(
-                question, result.hits, max_new_tokens=160
+                question, result.hits, max_new_tokens=96
             )
             calls = 0 if result.trace is None else result.trace.planner_calls
             return text, result.hits, calls

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       run_local_llm_agent_benchmark:
-        description: Download the Qwen2.5-3B model and benchmark retrieval on Windows
+        description: Download the Qwen2.5-1.5B model and benchmark retrieval on Windows
         type: boolean
         required: false
         default: false

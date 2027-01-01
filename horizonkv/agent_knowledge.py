@@ -105,13 +105,13 @@ def format_grounded_user_prompt(question: str, passages: Sequence[str]) -> str:
     if not passages:
         raise ValueError("At least one reference passage is required.")
     numbered = []
-    for position, passage in enumerate(passages[:5], start=1):
+    for position, passage in enumerate(passages[:3], start=1):
         if not isinstance(passage, str) or not passage.strip():
             raise ValueError("Every reference passage must be a non-empty string.")
-        numbered.append(f"[{position}] {passage[:500]}")
+        numbered.append(f"[{position}] {passage[:320]}")
     passage_text = "\n\n".join(numbered)
     return (
-        f"Question: {question[:1000]}\n\n"
+        f"Question: {question[:512]}\n\n"
         f"Local reference passages:\n{passage_text}\n\n"
         "Answer:"
     )

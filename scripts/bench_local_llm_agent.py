@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
 import json
+import os
 import statistics
 import sys
 import tempfile
@@ -12,11 +14,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-import numpy as np
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from horizonkv import IntelligentRetrievalIndex, LocalHuggingFaceAgent
 
 _DOCUMENTS = (
     (
@@ -45,6 +43,50 @@ _QUERY = (
 )
 
 
+def _peak_process_rss_bytes() -> int:
+    """Return peak resident memory for this benchmark process."""
+    if os.name == "nt":
+        from ctypes import wintypes
+
+        class ProcessMemoryCounters(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD),
+                ("PageFaultCount", wintypes.DWORD),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        counters = ProcessMemoryCounters()
+        counters.cb = ctypes.sizeof(counters)
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        psapi = ctypes.WinDLL("psapi", use_last_error=True)
+        get_current_process = kernel32.GetCurrentProcess
+        get_current_process.restype = wintypes.HANDLE
+        get_memory_info = psapi.GetProcessMemoryInfo
+        get_memory_info.argtypes = [
+            wintypes.HANDLE,
+            ctypes.POINTER(ProcessMemoryCounters),
+            wintypes.DWORD,
+        ]
+        get_memory_info.restype = wintypes.BOOL
+        if not get_memory_info(
+            get_current_process(), ctypes.byref(counters), counters.cb
+        ):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return int(counters.PeakWorkingSetSize)
+
+    import resource
+
+    peak = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    return peak if sys.platform == "darwin" else peak * 1024
+
+
 def _measure(action: Callable[[], object], repetitions: int) -> list[float]:
     action()
     samples = []
@@ -64,6 +106,10 @@ def run_benchmark(
 ) -> dict[str, object]:
     if isinstance(repetitions, bool) or not isinstance(repetitions, int) or repetitions < 1:
         raise ValueError("repetitions must be a positive integer.")
+
+    import numpy as np
+
+    from horizonkv import IntelligentRetrievalIndex, LocalHuggingFaceAgent
 
     agent = LocalHuggingFaceAgent(
         model,
@@ -160,6 +206,7 @@ def run_benchmark(
             "forced_llm_refinement": forced_ms,
         },
         "gated_vs_forced_speedup": forced_ms / gated_ms if gated_ms > 0 else None,
+        "peak_process_rss_bytes": _peak_process_rss_bytes(),
         "expected_top_result": "prompt-cache",
         "top_result_preserved": gated.hits[0].item_id == baseline.hits[0].item_id,
     }
