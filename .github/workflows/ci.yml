@@ -139,7 +139,7 @@ jobs:
           HF_HUB_DISABLE_TELEMETRY: "1"
         run: |
           python scripts/bench_local_llm_agent.py `
-            --model Qwen/Qwen2.5-3B-Instruct `
+            --model Qwen/Qwen2.5-1.5B-Instruct `
             --download-model `
             --repetitions 3 `
             --output agent-benchmark.json
@@ -156,13 +156,13 @@ jobs:
         env:
           HF_HUB_DISABLE_TELEMETRY: "1"
         run: |
-          $modelDir = "models/Qwen2.5-3B-Instruct"
+          $modelDir = "models/Qwen2.5-1.5B-Instruct"
           New-Item -ItemType Directory -Path $modelDir -Force | Out-Null
           @'
           from huggingface_hub import snapshot_download
           snapshot_download(
-              repo_id="Qwen/Qwen2.5-3B-Instruct",
-              local_dir="models/Qwen2.5-3B-Instruct",
+              repo_id="Qwen/Qwen2.5-1.5B-Instruct",
+              local_dir="models/Qwen2.5-1.5B-Instruct",
           )
           '@ | python -
           if (-not (Test-Path "$modelDir/config.json") -or
@@ -187,7 +187,7 @@ jobs:
           if (-not (Test-Path "dist/HorizonKVAgent/HorizonKVAgent.exe")) {
             throw "PyInstaller did not produce the HorizonKVAgent executable."
           }
-          $modelTarget = "dist/HorizonKVAgent/models/Qwen2.5-3B-Instruct"
+          $modelTarget = "dist/HorizonKVAgent/models/Qwen2.5-1.5B-Instruct"
           New-Item -ItemType Directory -Path $modelTarget -Force | Out-Null
           Copy-Item -Path "$modelDir/*" -Destination $modelTarget -Recurse -Force
       - name: Build per-user Windows installer

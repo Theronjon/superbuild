@@ -31,8 +31,8 @@ Uninstallable=yes
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"
 
 [Files]
-Source: "..\dist\HorizonKVAgent\*"; DestDir: "{app}"; Excludes: "models\Qwen2.5-3B-Instruct\*"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\dist\HorizonKVAgent\models\Qwen2.5-3B-Instruct\*"; DestDir: "{app}\models\Qwen2.5-3B-Instruct"; Flags: ignoreversion recursesubdirs createallsubdirs nocompression
+Source: "..\dist\HorizonKVAgent\*"; DestDir: "{app}"; Excludes: "models\Qwen2.5-1.5B-Instruct\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\HorizonKVAgent\models\Qwen2.5-1.5B-Instruct\*"; DestDir: "{app}\models\Qwen2.5-1.5B-Instruct"; Flags: ignoreversion recursesubdirs createallsubdirs nocompression
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"

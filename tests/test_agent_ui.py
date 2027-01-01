@@ -35,7 +35,7 @@ def test_agent_ui_keeps_model_indexes_separate_and_under_local_app_data(
 
 def test_frozen_agent_ui_defaults_to_its_bundled_model(tmp_path, monkeypatch) -> None:
     executable_dir = tmp_path / "installed"
-    model_dir = executable_dir / "models" / "Qwen2.5-3B-Instruct"
+    model_dir = executable_dir / "models" / "Qwen2.5-1.5B-Instruct"
     model_dir.mkdir(parents=True)
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(executable_dir / "HorizonKVAgent.exe"))

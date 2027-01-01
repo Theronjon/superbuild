@@ -196,14 +196,14 @@ is enabled by default to cut cold `.mla.box` scan I/O.
 The confidence-gated retrieval agent can use a local causal Hugging Face model
 for both embeddings and query refinement, without loading separate embedding
 and generation models. The library is local-only by default. To explicitly
-download the public Qwen2.5-3B-Instruct model and run the Windows CPU
+download the public Qwen2.5-1.5B-Instruct model and run the Windows CPU
 comparison:
 
 ```powershell
 python -m pip install numpy transformers
 python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 python scripts/bench_local_llm_agent.py `
-  --model Qwen/Qwen2.5-3B-Instruct `
+  --model Qwen/Qwen2.5-1.5B-Instruct `
   --download-model `
   --repetitions 3 `
   --output agent-benchmark.json
@@ -221,6 +221,17 @@ orthogonal synthetic distractors to keep the confidence-gate comparison
 repeatable; it is a retrieval latency test, not an end-to-end answer-quality
 benchmark.
 
+## Fine-tuning the local agent (CPU only)
+
+The local agent starts with the built-in HorizonKV retrieval guide and grounded
+answer instructions. For an optional supervised LoRA tune of
+Qwen2.5-1.5B-Instruct, prepare reviewed examples in
+[`training/horizonkv_agent_sft.jsonl`](training/horizonkv_agent_sft.jsonl) and
+follow [`training/README.md`](training/README.md). The trainer is CPU-only and
+exports a merged Transformers model plus validation-loss metrics. This session
+does not train or bundle custom weights; the Windows installer continues to
+contain the base model until a trained model is explicitly selected.
+
 ## Running the local agent UI
 
 After installing PyTorch and Transformers as above, launch:
@@ -230,11 +241,14 @@ python scripts/horizonkv_agent_ui.py
 ```
 
 The window loads one Hugging Face causal model for query embeddings, bounded
-retrieval refinement, and final grounded answers. Model downloads are off by
-default; check the download box before loading a model ID that is not already
-cached. Add local `.md`, `.py`, `.rst`, `.txt`, `.json`, `.yaml`, `.yml`, or
-`.toml` files, then ask a question. The SQLite retrieval index is stored in
-`%LOCALAPPDATA%\HorizonKV\agent-ui`; the model, files, and prompts stay local.
+retrieval refinement, and final grounded answers. The default bundled model is
+Qwen2.5-1.5B-Instruct, and a compact built-in HorizonKV guide is indexed
+automatically so the app can answer project questions before users add files.
+Model downloads are off by default; check the download box before loading a
+model ID that is not already cached. Add local `.md`, `.py`, `.rst`, `.txt`,
+`.json`, `.yaml`, `.yml`, or `.toml` files, then ask a question. The SQLite
+retrieval index is stored in `%LOCALAPPDATA%\HorizonKV\agent-ui`; the model,
+files, and prompts stay local.
 
 ## Building the Windows installer
 
@@ -245,11 +259,12 @@ the repository's Actions page, dispatch `.github/workflows/ci.yml` with
 into the same directory, and run `HorizonKV-Local-Agent-Setup.exe`. The setup
 executable uses adjacent data parts because the complete offline bundle exceeds
 Windows' single-executable size limit. The installer includes the app, Python,
-PyTorch and Transformers runtime, and the Qwen2.5-3B-Instruct model weights.
+PyTorch and Transformers runtime, and the Qwen2.5-1.5B-Instruct model weights.
 It creates Start Menu and optional desktop shortcuts and registers an
-uninstaller. The default installation can run offline; choosing another model
-may require selecting a local model directory or opting in to a Hugging Face
-download.
+uninstaller. The built-in guide supports HorizonKV questions immediately; users
+can add their own local documents. The default installation can run offline;
+choosing another model may require selecting a local model directory or opting
+in to a Hugging Face download.
 
 ## Windows-specific implementation notes
 

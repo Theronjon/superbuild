@@ -22,6 +22,7 @@ if str(sys_path_root) not in sys.path:
     sys.path.insert(0, str(sys_path_root))
 
 from horizonkv import IntelligentRetrievalIndex, LocalHuggingFaceAgent, RetrievalHit
+from horizonkv.agent_knowledge import seed_agent_knowledge
 
 T = TypeVar("T")
 _CHUNK_CHARS = 1400
@@ -44,11 +45,11 @@ def _default_model_path() -> str:
         bundled = (
             Path(sys.executable).resolve().parent
             / "models"
-            / "Qwen2.5-3B-Instruct"
+            / "Qwen2.5-1.5B-Instruct"
         )
         if bundled.is_dir():
             return str(bundled)
-    return "Qwen/Qwen2.5-3B-Instruct"
+    return "Qwen/Qwen2.5-1.5B-Instruct"
 
 
 def _chunks(text: str) -> list[str]:
@@ -205,26 +206,34 @@ class HorizonKVAgentUI:
         self.load_button.configure(state="disabled")
         self._set_status("Loading the local LLM; this may take a few minutes…")
 
-        def load() -> tuple[LocalHuggingFaceAgent, IntelligentRetrievalIndex]:
+        def load() -> tuple[LocalHuggingFaceAgent, IntelligentRetrievalIndex, int]:
             agent = LocalHuggingFaceAgent(
                 model_id,
                 local_files_only=not allow_download,
-                max_length=1024,
-                max_new_tokens=64,
+                max_length=768,
+                max_new_tokens=32,
             )
             model_key = hashlib.sha256(model_id.encode("utf-8")).hexdigest()[:20]
             database = _index_directory(model_key)
             database.parent.mkdir(parents=True, exist_ok=True)
             index = IntelligentRetrievalIndex(database, embedding_dim=agent.embedding_dim)
+            try:
+                guide_count = seed_agent_knowledge(index, agent)
+            except Exception:
+                index.close()
+                raise
             self.agent, self.index = agent, index
-            return agent, index
+            return agent, index, guide_count
 
-        def loaded(result: tuple[LocalHuggingFaceAgent, IntelligentRetrievalIndex]) -> None:
-            self.agent, self.index = result
+        def loaded(
+            result: tuple[LocalHuggingFaceAgent, IntelligentRetrievalIndex, int]
+        ) -> None:
+            self.agent, self.index, guide_count = result
             self.load_button.configure(state="disabled", text="Model loaded")
             self._set_chat_enabled(True)
             self._set_status(
-                f"Ready on {self.agent.device}. Add local files, then ask a question."
+                f"Ready on {self.agent.device}. HorizonKV guide ready "
+                f"({guide_count} entries); ask now or add local files."
             )
 
         def failed(error: Exception) -> None:
@@ -304,7 +313,7 @@ class HorizonKVAgentUI:
                 top_k=5,
                 graph_hops=0,
                 planner=self.agent.planner_for(question),
-                max_refinements=2,
+                max_refinements=1,
                 confidence_threshold=0.55,
                 ambiguity_threshold=0.05,
                 vector_pool=32,
@@ -315,7 +324,9 @@ class HorizonKVAgentUI:
                     (),
                     0 if result.trace is None else result.trace.planner_calls,
                 )
-            text = self.agent.generate_answer(question, result.hits)
+            text = self.agent.generate_answer(
+                question, result.hits, max_new_tokens=160
+            )
             calls = 0 if result.trace is None else result.trace.planner_calls
             return text, result.hits, calls
 
